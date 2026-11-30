@@ -42,7 +42,7 @@
 
   <div class="hero">
     <h1>ZBrush 分件碰撞检测插件</h1>
-    <p class="lead">一键检查当前模型里所有子工具两两之间是否存在几何相交／穿透 —— 手办分件打印前的干涉自检。兼容 ZBrush 2022.0.5 与 2025.0.1，全中文界面。</p>
+    <p class="lead">一键检查当前模型里所有子工具两两之间是否存在几何相交／穿透 —— 手办分件打印前的干涉自检。兼容 ZBrush 2022.0.5、2025.0.1 与 2026.1，全中文界面。</p>
     <a class="btn" href="../安装.bat">① 第一步：双击运行 安装.bat</a>
   </div>
 
@@ -105,7 +105,7 @@
     <li><strong>导出网格（逐个导出）</strong>：用 <span class="kbd">Tool:Export</span> 把每个子工具单独导出成 <span class="kbd">sub_0.obj</span>、<span class="kbd">sub_1.obj</span>…，导出前用官方验证过的 <span class="kbd">SubToolGetStatus / SubToolSetStatus</span> 隐藏其他子工具，导出后恢复原有可见状态。<br>
       <span class="muted">为什么逐个导出？因为 ZBrush 整体导出的 OBJ 用 <span class="kbd">g GroupNNNN</span> 标记的是多边形组（Polygroup），不是子工具名，无法可靠区分分件。逐个导出能让每个文件精确对应一个子工具。</span></li>
     <li><strong>中文界面实现</strong>：ZScript 编译器会剥离非 ASCII 字符，因此宏源码保持纯 ASCII，中文提示在运行时用 <span class="kbd">StrFromAsc</span> 从 UTF-8 字节构造（与官方插件一致）。源码由 <span class="kbd">zscript/generate_macro.py</span> 生成，日常使用无需关心。</li>
-    <li><strong>版本标记</strong>：<span class="kbd">IConfig</span> 声明脚本所需最低版本，安装程序会按目标版本自动写入与官方一致的值（2025 版用 2025、2022 版用 2021）。</li>
+    <li><strong>版本标记</strong>：<span class="kbd">IConfig</span> 声明脚本所需最低版本，安装程序会按目标版本自动写入与官方一致的值（2025 / 2026 版用 2025、2022 版用 2021）。2026.1 起宏目录也从 <span class="kbd">ZStartup\Macros</span> 搬到了 <span class="kbd">ZData\Macros</span>，安装程序会自动判断。</li>
     <li><strong>检测引擎</strong>：纯 Python + NumPy，与 ZBrush 版本无关，天然跨版本。</li>
   </ul>
 

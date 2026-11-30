@@ -10,8 +10,8 @@ ZBrush 分件碰撞检测插件 —— 安装自检工具
 检查项（全部中文输出）：
   1. Python 版本与 numpy 可用性
   2. 外部引擎工作目录 C:\\ZBCollision 的文件完整性
-  3. 两个 ZBrush 版本的宏是否安装到位
-  4. 宏的 IConfig 版本标记是否正确（2025 版=2025，2022 版=2021）
+  3. 各 ZBrush 版本的宏是否安装到位（2026.1 起宏在 ZData\\Macros）
+  4. 宏的 IConfig 版本标记是否正确（2025/2026=2025，2022=2021）
   5. 宏是否为纯 ASCII（ZScript 编译器要求）
   6. 外部工作目录是否无空格
   7. 内置几何用例自检（相交/分离判定是否正确）
@@ -33,8 +33,8 @@ try:
         out = []
         for label, path in _install.discover_zbrush_paths():
             years = __import__("re").findall(r"20\d{2}", label + " " + path)
-            year = years[0] if years else "2021"
-            out.append((label, path, "2025" if int(year) >= 2025 else "2021"))
+            year = int(years[0]) if years else 2021
+            out.append((label, path, "2025" if year >= 2025 else "2021", year))
         return out
 except Exception:
     def _discover_zb():
@@ -98,16 +98,21 @@ def check_macros():
     zb_paths = _discover_zb()
     if not zb_paths:
         log(WARN, "未自动发现 ZBrush 安装目录；宏检查跳过。可用 --zbrush-path 或 install_config.json 指定。")
-    for label, zb, expect_icfg in zb_paths:
+    for label, zb, expect_icfg, year in zb_paths:
         if not os.path.isdir(zb):
             log(WARN, "未找到 %s 安装目录：%s（跳过）" % (label, zb))
             continue
-        legacy = os.path.join(zb, "ZStartup", "Macros", "分件碰撞检测")
+        # 2026.1 起宏目录搬到 ZData\Macros，这里跟安装程序用同一套判断
+        try:
+            macro_root = _install._macros_root(zb, year)
+        except Exception:
+            macro_root = os.path.join(zb, "ZStartup", "Macros")
+        legacy = os.path.join(macro_root, "分件碰撞检测")
         if os.path.isdir(legacy):
             log(WARN, "%s 仍有旧版中文名宏文件夹（会多出重复按钮），重新运行安装程序即可清理。" % label)
         for fname in ("Quick Check.TXT", "Full Check.TXT"):
             _check_one_macro(label, expect_icfg,
-                             os.path.join(zb, "ZStartup", "Macros", "Collision Check", fname))
+                             os.path.join(macro_root, "Collision Check", fname))
 
 
 def _check_one_macro(label, expect_icfg, macro):

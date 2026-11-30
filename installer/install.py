@@ -8,7 +8,8 @@ ZBrush 分件碰撞检测 —— 一键安装程序
   2. 把中文 ZScript 宏安装到两个 ZBrush 版本的 Macros 目录
   3. 写入版本标识，生成开始菜单/桌面快捷方式（可选）
 
-兼容：ZBrush 2022 与 2025（以及其它含 ZStartup\\Macros 的版本）
+兼容：ZBrush 2022 / 2025 / 2026.1
+      （2025 及更早：安装目录 ZStartup\\Macros；2026.1 起：安装目录 ZData\\Macros）
 用法：
     python install.py
     python install.py --workdir D:\\ZBCollision
@@ -65,12 +66,30 @@ ENGINE_FILES = [
 
 
 def _dir_has_macro_root(path: str) -> bool:
-    """判断一个目录是否为有效的 ZBrush 安装根（含 ZBrush.exe 与 ZStartup\\Macros）。
+    """判断一个目录是否为有效的 ZBrush 安装根（含 ZBrush.exe 与宏目录）。
 
+    ZBrush 2025 及更早版本用 ZStartup\\Macros；2026.1 起安装目录不再有
+    ZStartup，内置宏改放 ZData\\Macros，两种布局都算有效。
     要求 ZBrush.exe 存在，避免把宏装进 ZBrush 的备份/解压残留目录。
     """
+    if not os.path.isfile(os.path.join(path, "ZBrush.exe")):
+        return False
     return (os.path.isdir(os.path.join(path, "ZStartup", "Macros"))
-            and os.path.isfile(os.path.join(path, "ZBrush.exe")))
+            or os.path.isdir(os.path.join(path, "ZData", "Macros")))
+
+
+def _year_of(label: str, zb_path: str) -> int:
+    """从版本标签或安装路径里取年份，取不到按 2021 处理。"""
+    import re
+    years = re.findall(r"20\d{2}", label + " " + zb_path)
+    return int(years[0]) if years else 2021
+
+
+def _macros_root(zb_path: str, year: int) -> str:
+    """宏目录：2026.1 起是 ZData\\Macros，之前是 ZStartup\\Macros。"""
+    if year >= 2026:
+        return os.path.join(zb_path, "ZData", "Macros")
+    return os.path.join(zb_path, "ZStartup", "Macros")
 
 
 def _from_registry():
@@ -211,7 +230,7 @@ def install_engine(workdir: str):
         print(T("  [提示] 未找到打包引擎 dist/ZBCollisionEngine，将依赖本机 Python 3 运行。", "  [note] packaged engine dist/ZBCollisionEngine not found; Python 3 on this PC will be used."))
     ensure_dir(os.path.join(workdir, "导出数据"))
     with open(os.path.join(workdir, "version.txt"), "w", encoding="utf-8") as fh:
-        fh.write(T("多版本通用（2022.0.5 / 2025.0.1）", "multi-version (2022.0.5 / 2025.0.1)"))
+        fh.write(T("多版本通用（2022.0.5 / 2025.0.1 / 2026.1）", "multi-version (2022.0.5 / 2025.0.1 / 2026.1)"))
     # 静态中文错误说明页：bat 找不到 Python 时用 start 打开它，
     # 让用户一定能看到明确提示（bat 本身不能可靠写中文）。
     help_page = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
@@ -255,7 +274,7 @@ def install_engine(workdir: str):
 
 def install_macro(zb_path: str, version_label: str):
     """把一个 ZBrush 版本的宏安装到位。"""
-    macro_root = os.path.join(zb_path, "ZStartup", "Macros")
+    macro_root = _macros_root(zb_path, _year_of(version_label, zb_path))
     if not os.path.isdir(zb_path):
         print(T("  [跳过] 未找到 ZBrush 安装目录：%s", "  [skip] ZBrush folder not found: %s") % zb_path)
         return False
@@ -264,6 +283,10 @@ def install_macro(zb_path: str, version_label: str):
         shutil.rmtree(legacy, ignore_errors=True)
         print(T("  [清理] 旧版宏文件夹：%s", "  [clean] old macro folder: %s") % legacy)
     target_dir = os.path.join(macro_root, MACRO_FOLDER)
+    # 整目录重建：顺手清掉旧的 .zsc 编译缓存，避免 ZBrush 用到上一次的旧宏。
+    # （2026.1 实测：宏直接读 .TXT，没有 .zsc 也能在「宏」菜单里出现。）
+    if os.path.isdir(target_dir):
+        shutil.rmtree(target_dir, ignore_errors=True)
     ensure_dir(target_dir)
     for name in MACRO_FILES:
         src = os.path.join(MACRO_SRC_DIR, "en", name) if LANG == "en" else os.path.join(MACRO_SRC_DIR, name)
@@ -283,11 +306,13 @@ def patch_macro_for_version(zb_path: str, workdir: str, label: str):
     """按目标版本替换宏里的工作目录与 IConfig 版本标记。
 
     IConfig 声明脚本所需最低版本，必须与目标 ZBrush 版本匹配：
-    已在两版实测的第三方插件写法：2025 用 IConfig 2025、2022 用 IConfig 2021
-    （注意 2022 版对应的是 2021，而非 2022）。声明过高会导致脚本被拒绝加载。
+    已在三版实测的第三方插件写法：2025 / 2026 用 IConfig 2025、2022 用 IConfig 2021
+    （注意 2022 版对应的是 2021，而非 2022）。声明过高会导致脚本被拒绝加载；
+    2026.1 仍接受 IConfig 2025，所以 2026 沿用 2025 是最稳的写法。
     """
+    macro_root = _macros_root(zb_path, _year_of(label, zb_path))
     for name in MACRO_FILES:
-        target = os.path.join(zb_path, "ZStartup", "Macros", MACRO_FOLDER, name)
+        target = os.path.join(macro_root, MACRO_FOLDER, name)
         if os.path.isfile(target):
             _patch_one(target, workdir, label, zb_path)
 
@@ -296,10 +321,8 @@ def _patch_one(target: str, workdir: str, label: str, zb_path: str):
     with open(target, "r", encoding="utf-8-sig", errors="replace") as fh:
         text = fh.read()
     normalized = workdir.replace("\\", "/").rstrip("/") + "/"
-    # 从标签/路径提取年份，>=2025 用 2025，其余用 2021（对齐官方插件）
-    import re
-    years = re.findall(r"20\d{2}", label + " " + zb_path)
-    year = int(years[0]) if years else 2021
+    # >=2025 用 2025（2026.1 实测同样接受），其余用 2021（对齐官方插件）
+    year = _year_of(label, zb_path)
     icfg = "2025" if year >= 2025 else "2021"
     lines = []
     for line in text.splitlines():
