@@ -9,8 +9,11 @@
 - ✅ 两种模式：**快速检测**（只判断撞没撞，速度快）/ **完整检测**（列出每一对的全部相交点和坐标）
 - ✅ 只读检测：只导出、不修改你的模型；检测完自动恢复你原来的选中和显示状态
 
-<!-- GIF 占位 / GIF placeholder：录好后放到 docs/demo.gif，删掉下一行首尾的注释符号即可显示 -->
-<!-- <p align="center"><img src="docs/demo.gif" width="720" alt="demo"></p> -->
+![ZBrush 碰撞检测实录：Quick Check 列出子工具 1 和子工具 2 相交 / Quick Check identifies the two intersecting cubes.](docs/media/CollisionCheck.gif)
+
+[16 秒实录 · Watch MP4](docs/media/CollisionCheck.mp4) · [中文字幕](docs/media/CollisionCheck.zh-CN.srt) · [English subtitles](docs/media/CollisionCheck.en.srt)
+
+在 ZBrush 2025.0.1 中，将[演示模型](docs/media/CollisionDemo.obj)按零件拆成两个子工具。左上方为子工具 2，右下方为子工具 1。点击 **宏 → Collision Check → Quick Check**，结果窗口列出「子工具 1 × 子工具 2」。演示方块改自[仓库的相交测试件](tests/fixtures/01_相交.obj)，错开位置以便看清穿插。
 
 > 觉得好用的话，点个 ⭐ Star 支持一下 · If you find it useful, please give it a ⭐ Star!
 

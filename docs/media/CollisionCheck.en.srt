@@ -1,0 +1,15 @@
+﻿1
+00:00:00,000 --> 00:00:02,750
+SubTool 2 is the upper-left cube.
+
+2
+00:00:02,750 --> 00:00:06,000
+Reveal SubTool 1. The lower-right cube intersects SubTool 2.
+
+3
+00:00:06,000 --> 00:00:10,500
+Open Macro → Collision Check and click Quick Check.
+
+4
+00:00:10,500 --> 00:00:16,000
+One intersecting pair is listed: SubTool 1 × SubTool 2.
