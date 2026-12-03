@@ -276,6 +276,27 @@ def test_aabb_cache():
         ce.mesh_aabb = orig
 
 
+def test_candidate_blocks():
+    if not ce._HAS_NUMPY:
+        return
+    from unittest.mock import patch
+    meshes, _ = ce.parse_obj(os.path.join(BASE, "tests", "fixtures", "01_相交.obj"))
+    a, b = meshes[:2]
+    ce._prepare_triangles(a)
+    ce._prepare_triangles(b)
+    expected = [(i, j) for i in range(a.face_count) for j in range(b.face_count)
+                if ce.aabb_overlap(a._tri_min[i], a._tri_max[i],
+                                   b._tri_min[j], b._tri_max[j], eps=0)]
+    # 分别覆盖 B 跨块和 A 多行分块，两种情况下均须保持原始顺序。
+    for limit in (5, 2 * b.face_count):
+        with patch.object(ce, "_MAX_PAIRS_PER_BLOCK", limit), \
+                patch.object(ce.np, "nonzero", wraps=ce.np.nonzero) as nonzero:
+            actual = list(ce.broad_phase_triangle_candidates(a, b))
+        sizes = [call.args[0].size for call in nonzero.call_args_list]
+        check("候选面顺序及分块上限-%d" % limit,
+              bool(expected) and actual == expected and max(sizes) <= limit)
+
+
 def test_basic_fixtures():
     """回归：5 个基础几何用例。"""
     fixtures = {
@@ -313,6 +334,7 @@ def main():
     test_dual_mode()
     test_numpy_fallback()
     test_basic_fixtures()
+    test_candidate_blocks()
     test_summary_consistency()
     test_aabb_cache()
     tmp = tempfile.mkdtemp(prefix="zbc_regress_")

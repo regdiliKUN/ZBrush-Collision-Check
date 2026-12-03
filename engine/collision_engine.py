@@ -687,6 +687,10 @@ def _prepare_triangles(st: SubToolMesh):
     st._tri_min, st._tri_max = tris_min, tris_max
 
 
+# 每块最多比较的面数对，限制布尔矩阵及 nonzero 索引的临时内存。
+_MAX_PAIRS_PER_BLOCK = 256 * 1024
+
+
 def broad_phase_triangle_candidates(st_a: SubToolMesh, st_b: SubToolMesh):
     """
     在两网格的 AABB 相交区域上，做三角面级候选筛选。
@@ -701,18 +705,25 @@ def broad_phase_triangle_candidates(st_a: SubToolMesh, st_b: SubToolMesh):
         amax = np.asarray(st_a._tri_max, dtype=np.float64)
         bmin = np.asarray(st_b._tri_min, dtype=np.float64)
         bmax = np.asarray(st_b._tri_max, dtype=np.float64)
-        # 分块处理，避免 O(n*m) 内存爆炸
-        CHUNK = 256
-        for start in range(0, len(amin), CHUNK):
-            end = min(start + CHUNK, len(amin))
-            a0 = amin[start:end, None, :]
-            a1 = amax[start:end, None, :]
-            overlap = (
-                (a0 <= bmax[None, :, :]) & (a1 >= bmin[None, :, :])
-            ).all(axis=2)
-            rows, cols = np.nonzero(overlap)
-            for r, c in zip(rows, cols):
-                yield int(start + r), int(c)
+        if not len(bmin):
+            return
+        cols_per_block = min(len(bmin), _MAX_PAIRS_PER_BLOCK)
+        # B 需要分块时逐行处理 A，保持面编号顺序及快速检测的首个命中。
+        rows_per_block = min(256, _MAX_PAIRS_PER_BLOCK // cols_per_block)
+        for row in range(0, len(amin), rows_per_block):
+            a0 = amin[row:row + rows_per_block]
+            a1 = amax[row:row + rows_per_block]
+            for col in range(0, len(bmin), cols_per_block):
+                b0 = bmin[col:col + cols_per_block]
+                b1 = bmax[col:col + cols_per_block]
+                overlap = a0[:, 0, None] <= b1[:, 0]
+                overlap &= a1[:, 0, None] >= b0[:, 0]
+                for axis in (1, 2):
+                    overlap &= a0[:, axis, None] <= b1[:, axis]
+                    overlap &= a1[:, axis, None] >= b0[:, axis]
+                rows, cols = np.nonzero(overlap)
+                for r, c in zip(rows, cols):
+                    yield row + int(r), col + int(c)
     else:
         for ia in range(len(st_a._tri_min)):
             for ib in range(len(st_b._tri_min)):
