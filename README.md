@@ -73,4 +73,4 @@ The English build has passed the automated tests but has not yet been tried insi
 
 ## 许可
 
-[MIT](LICENSE)
+[AGPL-3.0](LICENSE)
