@@ -1,3 +1,5 @@
+**简体中文** | [English](README.en.md) | [日本語](README.ja.md)
+
 # ZBrush 碰撞检测插件（ZBrush Collision Check）
 
 一键检查 ZBrush 里所有子工具（SubTool）两两之间有没有穿插、相交——手办分件 3D 打印前的干涉自检，再也不用靠肉眼一个个转着看。
