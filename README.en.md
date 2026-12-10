@@ -7,7 +7,7 @@ Check every pair of SubTools in ZBrush for intersections in one click — an int
 - ✅ Supports **ZBrush 2026.1**, **ZBrush 2025.0.1** and **ZBrush 2022.0.5** (all three tested on real installs)
   - From 2026.1 the install folder no longer has `ZStartup`; macros go to `ZData\Macros`. The installer detects this automatically, no manual path changes needed
 - ✅ **No Python needed**: download the package and double-click the installer; the same on any PC
-- ✅ Chinese and English result windows that list exactly "which part hits which part"
+- ✅ Chinese, English and Japanese result windows (Japanese added in v1.2.0) that list exactly "which part hits which part"
 - ✅ Two modes: **Quick Check** (only whether they collide, fast) / **Full Check** (every intersection point and coordinate for each pair)
 - ✅ Read-only: it only exports and never modifies your model; your original selection and visibility are restored afterwards
 
@@ -22,7 +22,7 @@ In ZBrush 2025.0.1, the [demo model](docs/media/CollisionDemo.obj) is split into
 ## Download and install
 
 1. Open the [Releases page](../../releases/latest), download `ZBrush-Collision-Check-v*.zip` and unzip it.
-2. **Close ZBrush first**, then double-click `Install-EN.bat` in the unzipped folder for the English build (or `安装.bat` for the Chinese build).
+2. **Close ZBrush first**, then double-click `Install-EN.bat` in the unzipped folder for the English build, `Install-JA.bat` for the Japanese build, or `安装.bat` for the Chinese build.
    The installer finds ZBrush on your PC automatically (registry + common install folders) and installs the detector to `C:\ZBCollision`.
 3. Reopen ZBrush.
 
@@ -36,7 +36,7 @@ In ZBrush 2025.0.1, the [demo model](docs/media/CollisionDemo.obj) is split into
    - **Quick Check**: fast check, records only the first intersection point of each pair;
    - **Full Check**: full check, lists every intersection point of each pair.
 3. After a few seconds a result window in the chosen language appears. Results are also saved in `C:\ZBCollision\`:
-   the English build writes `report.txt` and `collision_log.txt`, the Chinese build writes `完整报告.txt` and `碰撞检测记录.txt`. Both write `result.json`.
+   the English and Japanese builds write `report.txt` and `collision_log.txt`, the Chinese build writes `完整报告.txt` and `碰撞检测记录.txt`. Both write `result.json`.
 
 SubTools are shown in the report in panel order as "SubTool 1, SubTool 2 …" (1 = the top one in the SubTool list).
 
@@ -58,6 +58,7 @@ installer\build_exe.bat          regenerate macros, package the engine and the i
 py -3 tests\回归测试.py           regression tests
 py -3 tests\宏逻辑模拟.py         macro flow simulation
 py -3 tests\英文模式测试.py       English UI regression tests
+py -3 tests\日文模式测试.py       Japanese UI regression tests (incl. translation coverage)
 py -3 installer\自检.py           post-install self-check
 ```
 

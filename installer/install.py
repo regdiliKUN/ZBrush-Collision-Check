@@ -48,14 +48,29 @@ MACRO_FILES = ["Quick Check.TXT", "Full Check.TXT"]
 LEGACY_MACRO_FOLDER = "分件碰撞检测"          # 旧版中文名宏文件夹，安装时清理
 CONFIG_PATH = os.path.join(BASE, "installer", "install_config.json")
 
-LANG = "zh"   # 由 --lang 设置：zh（默认）/ en
+LANG = "zh"   # 由 --lang 设置：zh（默认）/ en / ja
+_JA = None
 
 
 def T(zh, en):
+    """日文取 engine/i18n_ja.py 的 JA 表（以英文为键，缺的用英文）。"""
+    global _JA
+    if LANG == "ja":
+        if _JA is None:
+            try:
+                from i18n_ja import JA as _JA          # 打包进 exe 的那份
+            except ImportError:
+                sys.path.insert(0, ENGINE_SRC)
+                try:
+                    from i18n_ja import JA as _JA
+                except ImportError:
+                    _JA = {}
+        return _JA.get(en, en)
     return en if LANG == "en" else zh
 
 ENGINE_FILES = [
     "i18n.py",
+    "i18n_ja.py",
     "collision_engine.py",
     "result_window.py",
     "detect_and_show.pyw",
@@ -245,6 +260,19 @@ def install_engine(workdir: str):
 </ol>
 <p style="color:#555">如果不确定是否装好，打开命令行输入 <code>py --version</code> 能看到版本号即可。</p>
 </body></html>"""
+    if LANG == "ja":
+        help_page = """<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
+<title>チェック失敗：Python が見つかりません</title></head>
+<body style="font-family:Yu Gothic UI,Meiryo,sans-serif;padding:28px">
+<h2 style="color:#C0392B">チェック失敗：Python 3 が見つかりません</h2>
+<p>干渉チェックのエンジンには Python 3 が必要ですが、この PC で見つかりませんでした。</p>
+<p><b>対処方法：</b></p>
+<ol>
+<li>python.org から Python 3 をインストールし、セットアップで「Add Python to PATH」にチェックを入れます。</li>
+<li>その後 ZBrush のチェックボタンをもう一度押してください。プラグインの再インストールは不要です。</li>
+</ol>
+<p style="color:#555">確認するには、コマンドプロンプトで <code>py --version</code> を実行し、バージョン番号が出れば OK です。</p>
+</body></html>"""
     if LANG == "en":
         help_page = """<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <title>Check failed: Python not found</title></head>
@@ -289,7 +317,7 @@ def install_macro(zb_path: str, version_label: str):
         shutil.rmtree(target_dir, ignore_errors=True)
     ensure_dir(target_dir)
     for name in MACRO_FILES:
-        src = os.path.join(MACRO_SRC_DIR, "en", name) if LANG == "en" else os.path.join(MACRO_SRC_DIR, name)
+        src = os.path.join(MACRO_SRC_DIR, LANG, name) if LANG in ("en", "ja") else os.path.join(MACRO_SRC_DIR, name)
         if not os.path.isfile(src):
             raise SystemExit(T("缺少宏源文件：%s（先运行 zscript/generate_macro.py）", "Macro source missing: %s (run zscript/generate_macro.py first)") % src)
         target = os.path.join(target_dir, name)
@@ -352,11 +380,15 @@ def main(argv=None):
                         help="ZBrush 安装根目录，可重复指定；不指定则自动发现")
     parser.add_argument("--config", default=CONFIG_PATH,
                         help="含 zbrush_paths 数组的 JSON 配置文件路径")
-    parser.add_argument("--lang", choices=("zh", "en"), default="zh",
-                        help="界面语言 / interface language: zh (default) or en")
+    parser.add_argument("--lang", choices=("zh", "en", "ja"), default="zh",
+                        help="界面语言 / interface language: zh (default), en or ja")
     args = parser.parse_args(argv)
     global LANG
     LANG = args.lang
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except Exception:
+        pass
 
     print("=" * 56)
     print(T("ZBrush 分件碰撞检测插件 —— 安装程序", "ZBrush SubTool Collision Check - Installer"))

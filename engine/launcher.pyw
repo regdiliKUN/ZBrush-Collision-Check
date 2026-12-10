@@ -60,8 +60,8 @@ def show_result_window(report: ce.Report):
     root.minsize(640, 440)
 
     # 中文字体（Windows）
-    font_normal = ("Microsoft YaHei", 10)
-    font_bold = ("Microsoft YaHei", 11, "bold")
+    font_normal = (i18n.ui_font(), 10)
+    font_bold = (i18n.ui_font(), 11, "bold")
 
     hits = report.intersecting_pairs
     header = tk.Frame(root, padx=16, pady=12)
@@ -73,7 +73,7 @@ def show_result_window(report: ce.Report):
     else:
         title = T("✓ 未发现任何相交", "✓ No intersections found")
         color = "#1E8449"
-    tk.Label(header, text=title, font=("Microsoft YaHei", 15, "bold"),
+    tk.Label(header, text=title, font=(i18n.ui_font(), 15, "bold"),
              fg=color).pack(anchor="w")
 
     meta = (T("检测时间：%s    子工具：%d 个    配对：%d 组    耗时：%.2f 秒", "Checked at: %s    SubTools: %d    Pairs: %d    Time: %.2f s")

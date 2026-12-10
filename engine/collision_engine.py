@@ -890,6 +890,8 @@ def format_summary(report: Report) -> str:
                      or ("不可信" in w)
                      or ("missing" in w) or ("no valid faces" in w)
                      or ("merged into one object" in w) or ("unreliable" in w)
+                     or ("ファイルがありません" in w) or ("有効な面がありません" in w)
+                     or ("結合して書き出され" in w) or ("信頼できません" in w)
                      for w in report.warnings)
     if incomplete:
         text = T("【重要】部分子工具导出不完整，本次结果不可信！详情见 完整报告.txt", "[IMPORTANT] Some SubTools were not exported completely, so this result is unreliable! See report.txt for details.")

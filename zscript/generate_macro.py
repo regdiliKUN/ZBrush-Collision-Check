@@ -64,6 +64,24 @@ S_EN = {
 }
 
 
+# 日文界面版（python zscript/generate_macro.py --lang ja -> zscript/out/ja/）
+S_JA = {
+    "note_edit": "先に Edit モード（T キー）にしてから干渉チェックを実行してください。",
+    "note_few": "現在のツールのサブツールが 2 個未満なので、チェックの必要はありません。",
+    "note_okbtn": "OK",
+    "note_noexe": "チェックプログラムが見つかりません：",
+    "note_noexe2": "\nインストーラー（Install-JA.bat）を再実行してください。作業フォルダ：",
+    "note_exportfail": "サブツールの書き出しに失敗しました。Edit モードで、ツールが書き出せるか確認してください。",
+    "progress": "サブツールを書き出し中 ",
+    "progress_done": "書き出し完了、干渉をチェック中...",
+    "note_launched": "チェックを開始しました。まもなく結果ウィンドウが表示されます。",
+}
+TIPS_JA = {
+    "first": "クイックチェック：サブツールを 1 つずつ書き出し、ペアごとに最初の干渉点だけを記録。最速。",
+    "all": "完全チェック：サブツールを 1 つずつ書き出し、ペアごとの全干渉点を一覧。遅いが情報は完全。",
+}
+
+
 def cn_lines(var: str, text: str):
     """把中文串拆成多行 VarSet，每个 StrMerge 不超过 10 个参数。"""
     data = list(text.encode("utf-8"))
@@ -78,7 +96,9 @@ def cn_lines(var: str, text: str):
 
 
 def build(mode: str, tip_cn: str, tip_en: str, lang: str = "zh") -> str:
-    strings = S_EN if lang == "en" else S
+    strings = {"en": S_EN, "ja": S_JA}.get(lang, S)
+    if lang == "ja":
+        tip_cn = TIPS_JA[mode]
     L = []
     a = L.append
     a("// ZBrush SubTool collision check (%s mode) - PURE ASCII source." % mode)
@@ -251,8 +271,9 @@ def build(mode: str, tip_cn: str, tip_en: str, lang: str = "zh") -> str:
 def main(argv=None):
     import sys
     argv = sys.argv[1:] if argv is None else argv
-    lang = "en" if "--lang" in argv and argv[argv.index("--lang") + 1:][:1] == ["en"] else "zh"
-    out_dir = os.path.join(OUT_DIR, "en") if lang == "en" else OUT_DIR
+    nxt = argv[argv.index("--lang") + 1:][:1] if "--lang" in argv else []
+    lang = nxt[0] if nxt and nxt[0] in ("en", "ja") else "zh"
+    out_dir = os.path.join(OUT_DIR, lang) if lang in ("en", "ja") else OUT_DIR
     os.makedirs(out_dir, exist_ok=True)
     for fname, mode, tip_cn, tip_en in MACROS:
         path = os.path.join(out_dir, fname)

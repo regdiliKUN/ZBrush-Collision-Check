@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Interface language for the collision check engine (Chinese / English).
+"""Interface language for the collision check engine (Chinese / English / Japanese).
 
 The language comes from, in order:
-  1. the ZBC_LANG environment variable ("zh" or "en");
+  1. the ZBC_LANG environment variable ("zh", "en" or "ja");
   2. a lang.txt file in the working directory (written by the installer
-     when it is run with --lang en), loaded with load(work_dir);
+     when it is run with --lang en / ja), loaded with load(work_dir);
   3. Chinese, the default.
 
-T(zh, en) returns the text for the current language. It is evaluated at call
+T(zh, en) returns the text for the current language; Japanese comes from
+i18n_ja.JA keyed by the English text (English when missing). It is evaluated at call
 time, so calling load() after the other modules are imported still works.
 Data written for programs (result.json keys, internal markers) stays as it is.
 """
@@ -18,6 +19,8 @@ _lang = "zh"
 
 def _norm(value):
     value = (value or "").strip().lower()
+    if value.startswith("ja"):
+        return "ja"
     return "en" if value.startswith("en") else "zh"
 
 
@@ -43,7 +46,15 @@ def lang():
 
 
 def T(zh, en):
+    if _lang == "ja":
+        from i18n_ja import JA
+        return JA.get(en, en)
     return en if _lang == "en" else zh
+
+
+def ui_font():
+    """Font family for the result window (Japanese kanji look wrong in a Chinese font)."""
+    return "Yu Gothic UI" if _lang == "ja" else "Microsoft YaHei"
 
 
 def report_name():
